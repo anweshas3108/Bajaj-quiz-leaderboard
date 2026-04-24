@@ -21,8 +21,7 @@ public class QuizLeaderboardApp {
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
 
-    // We track seen events using a combination of roundId + participant as the unique key.
-    // This is how we avoid counting duplicate data from the API.
+    // Track seen events to avoid duplicates
     private final Set<String> seenEvents = new HashSet<>();
     private final Map<String, Integer> participantScores = new LinkedHashMap<>();
 
@@ -41,19 +40,18 @@ public class QuizLeaderboardApp {
         System.out.println("Registration Number: " + REG_NO);
         System.out.println("=".repeat(50));
 
-        // Step 1: Poll the API 10 times and collect all events
+        // Poll API and collect events
         for (int poll = 0; poll < TOTAL_POLLS; poll++) {
             System.out.printf("%nPoll %d/%d...%n", poll + 1, TOTAL_POLLS);
             fetchAndProcess(poll);
 
-            // We need to wait 5 seconds between each poll, as required by the spec.
-            // Skip the delay after the last poll since there's nothing more to fetch.
+            // Wait 5 seconds between polls
             if (poll < TOTAL_POLLS - 1) {
                 waitSeconds(DELAY_BETWEEN_POLLS_MS);
             }
         }
 
-        // Step 2: Build the leaderboard from deduplicated scores
+        // Build leaderboard
         List<Map<String, Object>> leaderboard = buildLeaderboard();
 
         System.out.println("\n" + "=".repeat(50));
@@ -67,7 +65,7 @@ public class QuizLeaderboardApp {
         System.out.println("Combined Total Score: " + totalScore);
         System.out.println("=".repeat(50));
 
-        // Step 3: Submit the leaderboard once
+        // Submit leaderboard
         submitLeaderboard(leaderboard);
     }
 
@@ -111,8 +109,7 @@ public class QuizLeaderboardApp {
                     participant = "Aadi";
                 }
 
-                // Build a unique key for this event.
-                // roundId + participant uniquely identifies a scoring entry.
+                // Create unique key for event
                 String eventKey = roundId + "|" + participant;
 
                 if (seenEvents.contains(eventKey)) {
@@ -142,7 +139,7 @@ public class QuizLeaderboardApp {
             leaderboard.add(row);
         }
 
-        // Sort by totalScore descending so the highest scorer appears first
+        // Sort by score (highest first)
         leaderboard.sort((a, b) -> (int) b.get("totalScore") - (int) a.get("totalScore"));
 
         return leaderboard;
